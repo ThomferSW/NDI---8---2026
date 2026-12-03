@@ -14,19 +14,67 @@
                 <span>Musée</span>
             </a>
             <ul class="nav-links">
-                <li><a class="nav-link" href="#">À propos</a></li>
-                <li><a class="nav-link" href="#">Mentions légales</a></li>
+                <li>
+                    <button class="nav-link" type="button" aria-haspopup="dialog" aria-controls="about-dialog" data-dialog-target="about-dialog">
+                        À propos
+                    </button>
+                </li>
+                <li>
+                    <button class="nav-link" type="button" aria-haspopup="dialog" aria-controls="legal-dialog" data-dialog-target="legal-dialog">
+                        Mentions légales
+                    </button>
+                </li>
             </ul>
         </nav>
     </header>
     <main class="model-section">
         <h1 class="visually-hidden">PC 2006 — Musée 3D</h1>
-        <p id="viewer-help" class="viewer-help">
+        <p id="viewer-help" class="viewer-help visually-hidden">
             Faites glisser pour tourner, utilisez la molette ou le pincement pour zoomer. Les flèches gauche/droite tournent le modèle ; haut/bas règlent le zoom.
         </p>
         <div id="model-viewer" class="model-viewer" role="region" aria-label="Visionneuse du modèle 3D" aria-describedby="viewer-help"></div>
-        <p id="model-status" class="model-status" role="status" aria-live="polite">Chargement du modèle 3D…</p>
+        <p id="model-status" class="model-status visually-hidden" role="status" aria-live="polite">Chargement du modèle 3D…</p>
     </main>
+
+    <dialog class="modal" id="about-dialog" aria-labelledby="about-title">
+        <div class="modal-header">
+            <h2 id="about-title">À propos</h2>
+            <button class="modal-close" type="button" aria-label="Fermer la fenêtre À propos">×</button>
+        </div>
+        <p>Le Musée 3D présente le modèle PC 2006 en trois dimensions. Faites-le tourner avec la souris, le tactile ou les flèches du clavier, et zoomez avec la molette ou les flèches haut/bas.</p>
+    </dialog>
+
+    <dialog class="modal" id="legal-dialog" aria-labelledby="legal-title">
+        <div class="modal-header">
+            <h2 id="legal-title">Mentions légales</h2>
+            <button class="modal-close" type="button" aria-label="Fermer la fenêtre Mentions légales">×</button>
+        </div>
+        <p>Les informations légales ne sont pas encore renseignées. Avant la publication du site, ajoutez ici l’identité et les coordonnées de l’éditeur, le directeur de publication et les coordonnées de l’hébergeur.</p>
+    </dialog>
+
+    <script>
+        document.querySelectorAll("[data-dialog-target]").forEach((button) => {
+            const dialog = document.getElementById(button.dataset.dialogTarget);
+            if (!(dialog instanceof HTMLDialogElement)) {
+                throw new Error(`Fenêtre modale introuvable : ${button.dataset.dialogTarget}`);
+            }
+            button.addEventListener("click", () => dialog.showModal());
+        });
+
+        document.querySelectorAll(".modal-close").forEach((button) => {
+            const dialog = button.closest("dialog");
+            if (!(dialog instanceof HTMLDialogElement)) {
+                throw new Error("Le bouton de fermeture doit être dans une fenêtre modale.");
+            }
+            button.addEventListener("click", () => dialog.close());
+        });
+
+        document.querySelectorAll("dialog.modal").forEach((dialog) => {
+            dialog.addEventListener("click", (event) => {
+                if (event.target === dialog) dialog.close();
+            });
+        });
+    </script>
 
     <script type="importmap">
         {

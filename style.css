@@ -78,7 +78,10 @@ body {
     min-height: 42px;
     padding: 0 14px;
     color: #fff;
+    background: transparent;
+    border: 0;
     font-size: 0.95rem;
+    cursor: pointer;
 }
 
 .nav-link:hover {
@@ -125,32 +128,63 @@ body {
     height: 100%;
 }
 
-.viewer-help,
-.model-status {
-    position: absolute;
-    z-index: 1;
-    max-width: calc(100% - 32px);
-    padding: 8px 12px;
-    color: #000;
-    background: #fff;
-    border: 1px solid #000;
-    line-height: 1.5;
-    pointer-events: none;
-}
-
 .model-viewer canvas:focus-visible {
     outline: 3px solid #000;
     outline-offset: -4px;
 }
 
-.viewer-help {
-    top: 16px;
-    left: 16px;
+dialog.modal {
+    width: min(560px, calc(100% - 32px));
+    max-height: min(80vh, 640px);
+    margin: auto;
+    padding: 24px;
+    overflow: auto;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
 }
 
-.model-status {
-    bottom: 16px;
-    left: 16px;
+dialog.modal::backdrop {
+    background: rgb(0 0 0 / 70%);
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 16px;
+}
+
+.modal-header h2 {
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.modal p {
+    line-height: 1.6;
+}
+
+.modal-close {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    color: #fff;
+    background: #000;
+}
+
+.modal-close:focus-visible {
+    outline: 2px solid #000;
+    outline-offset: 3px;
 }
 
 @media (max-width: 520px) {
