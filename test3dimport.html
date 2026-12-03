@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petit ordinateur 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #eef4ff;
+      background: radial-gradient(ellipse at 50% 35%, #263c5c 0%, #111a2b 55%, #090e18 100%);
+      font-family: system-ui, sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .caption {
+      position: fixed;
+      top: 24px;
+      left: 28px;
+      pointer-events: none;
+      text-shadow: 0 2px 12px #080d17;
+    }
+    .caption h1 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.8rem); }
+    .caption p { margin: 6px 0 0; color: #aabbd4; font-size: 0.9rem; }
+    .hint {
+      position: fixed;
+      right: 24px;
+      bottom: 20px;
+      color: #aabbd4;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="caption">
+    <h1>Mon petit ordinateur</h1>
+    <p>Un mini PC tout en 3D</p>
+  </div>
+  <div class="hint">Clique et fais glisser pour le regarder</div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#111a2b');
+    scene.fog = new THREE.Fog('#111a2b', 12, 24);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(6, 4.7, 8);
+    camera.lookAt(0, 1.55, 0.45);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight('#d8e8ff', '#344052', 2.1));
+    const keyLight = new THREE.DirectionalLight('#fff1d6', 3.2);
+    keyLight.position.set(-4, 8, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const computer = new THREE.Group();
+    scene.add(computer);
+
+    const shellMaterial = new THREE.MeshStandardMaterial({ color: '#66758b', metalness: 0.42, roughness: 0.34 });
+    const darkMaterial = new THREE.MeshStandardMaterial({ color: '#202b3c', metalness: 0.25, roughness: 0.38 });
+    const keyMaterial = new THREE.MeshStandardMaterial({ color: '#c3d0df', roughness: 0.48 });
+    const accentMaterial = new THREE.MeshStandardMaterial({ color: '#65e6d3', emissive: '#0d5048', emissiveIntensity: 0.6 });
+
+    function addBox(parent, size, position, material, castShadow = true) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
+      mesh.position.set(...position);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function makeScreenTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 1024, 600);
+      gradient.addColorStop(0, '#13304e');
+      gradient.addColorStop(1, '#247d91');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 1024, 600);
+      ctx.fillStyle = 'rgba(255,255,255,.07)';
+      ctx.beginPath();
+      ctx.arc(770, 250, 230, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d9fbff';
+      ctx.font = 'bold 64px system-ui, sans-serif';
+      ctx.fillText('HELLO, WORLD!', 75, 145);
+      ctx.fillStyle = '#9ee8e3';
+      ctx.font = '30px system-ui, sans-serif';
+      ctx.fillText('Prêt pour une nouvelle aventure', 78, 198);
+      ctx.fillStyle = 'rgba(7,20,36,.58)';
+      ctx.fillRect(78, 260, 868, 245);
+      const lines = [
+        ['01', 'const', ' idee = "creer";'],
+        ['02', 'function', ' rendreLeMonde() {'],
+        ['03', '  return', ' imagination;'],
+        ['04', '}'],
+      ];
+      ctx.font = '27px Consolas, monospace';
+      lines.forEach((parts, index) => {
+        const y = 316 + index * 47;
+        ctx.fillStyle = '#6e91a8';
+        ctx.fillText(parts[0], 105, y);
+        ctx.fillStyle = index === 0 ? '#80edcf' : '#f1f7ff';
+        ctx.fillText(parts.slice(1).join(''), 160, y);
+      });
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    // Ecran et cadre
+    addBox(computer, [4.1, 2.65, 0.28], [0, 2.75, 0], shellMaterial);
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.76, 2.2),
+      new THREE.MeshBasicMaterial({ map: makeScreenTexture() })
+    );
+    screen.position.set(0, 2.79, 0.146);
+    computer.add(screen);
+    addBox(computer, [0.12, 0.12, 0.035], [0, 1.48, 0.17], accentMaterial, false);
+
+    // Pied et socle
+    addBox(computer, [0.42, 0.82, 0.34], [0, 1.12, -0.03], shellMaterial);
+    addBox(computer, [1.65, 0.18, 1.05], [0, 0.59, 0.12], shellMaterial);
+
+    // Clavier et touches
+    addBox(computer, [3.65, 0.16, 1.08], [0, 0.25, 1.36], darkMaterial);
+    for (let row = 0; row < 4; row += 1) {
+      const columns = row === 3 ? 9 : 13;
+      for (let column = 0; column < columns; column += 1) {
+        const keyWidth = row === 3 && column === 4 ? 0.72 : 0.2;
+        const x = (column - (columns - 1) / 2) * 0.265;
+        const z = 1.02 + row * 0.235;
+        addBox(computer, [keyWidth, 0.09, 0.17], [x, 0.375, z], keyMaterial);
+      }
+    }
+    addBox(computer, [0.08, 0.015, 0.55], [0, 0.424, 0.66], accentMaterial, false);
+
+    // Souris
+    const mouse = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 16),
+      darkMaterial
+    );
+    mouse.scale.set(0.31, 0.16, 0.46);
+    mouse.position.set(2.35, 0.34, 1.35);
+    mouse.castShadow = true;
+    computer.add(mouse);
+    addBox(computer, [0.035, 0.012, 0.18], [2.35, 0.493, 1.27], accentMaterial, false);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshStandardMaterial({ color: '#172235', roughness: 0.82 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.02;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    computer.rotation.y = -0.25;
+    let dragging = false;
+    let previousX = 0;
+    let previousY = 0;
+    renderer.domElement.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      previousX = event.clientX;
+      previousY = event.clientY;
+      renderer.domElement.setPointerCapture(event.pointerId);
+    });
+    renderer.domElement.addEventListener('pointermove', (event) => {
+      if (!dragging) return;
+      computer.rotation.y += (event.clientX - previousX) * 0.008;
+      computer.rotation.x = THREE.MathUtils.clamp(
+        computer.rotation.x + (event.clientY - previousY) * 0.004,
+        -0.16,
+        0.16
+      );
+      previousX = event.clientX;
+      previousY = event.clientY;
+    });
+    renderer.domElement.addEventListener('pointerup', () => { dragging = false; });
+    renderer.domElement.addEventListener('pointercancel', () => { dragging = false; });
+
+    function resize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+    window.addEventListener('resize', resize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!dragging) computer.rotation.y += 0.0025;
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
