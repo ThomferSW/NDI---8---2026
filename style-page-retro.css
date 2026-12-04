@@ -1,0 +1,267 @@
+* {
+    scroll-behavior: smooth;
+    text-decoration: none;
+    margin: 0;
+    font-family: "Fira Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    text-shadow:
+        -1px -1px 0 #11379e,
+        1px -1px 0 #11379e,
+        -1px 1px 0 #11379e,
+        1px 1px 0 #11379e;
+
+}
+
+
+
+body {
+    background: linear-gradient(180deg, #d8e2ff, #6fb0f5);
+    overflow: hidden;
+}
+
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(184, 184, 184, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(125, 125, 125, 0.35) 1px, transparent 1px);
+    background-size: 3px 3px;
+    z-index: -10;
+
+}
+
+body {
+    height: 100vh;
+    box-sizing: border-box;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: -20px;
+    /* évite les bords clairs causés par le flou */
+    z-index: -11;
+    background-image: url('Images/marcelkessler-mountains-7398645_1920.jpg');
+    background-position: center;
+    background-size: cover;
+    filter: blur(4px) saturate(1.8) brightness(1.4) contrast(1.1);
+    opacity: .7;
+}
+
+
+ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 7px
+}
+
+.icone img {
+    width: 30px;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hover{
+    cursor: pointer;
+}
+
+.hover:hover{
+    transform: scale(1.1);
+    transition: all 0.2s ease-in-out;
+}
+
+.quit {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    box-sizing: border-box;
+    height: 50px;
+    margin: 0;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #0059E8;
+    background: linear-gradient(180deg, #3D95FF 6.7%, #0372FF 10.36%, #0365F1 13.89%, #0053E1 25.84%, #0058EE 56.29%, #026AFE 74.1%, #026AFE 84.7%, #0060FC 90.79%, #0043CF 96.43%);
+    box-shadow: 8px 0 5px -5px rgba(34, 37, 46, 0.54) inset, -8px 0 5px -5px rgba(0, 15, 102, 0.66) inset;
+}
+
+.titre {
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 1rem;
+}
+
+.titre img {
+    width: 30px;
+}
+
+.bar-gauche {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 3px;
+    height: 100vh;
+    background: #1255E7;
+    border-right: 1px solid #0855DD;
+    box-shadow: 0 4px 1px -2px #166AEE inset, 0 -3px 1px -2px #0019CF inset;
+    z-index: -1;
+}
+
+.bar-droite {
+    position: fixed;
+    right: 0;
+    top: 0;
+    width: 3px;
+    height: 100vh;
+    background: #1255E7;
+    border-left: 1px solid #0855DD;
+    box-shadow: 0 4px 1px -2px #166AEE inset, 0 -3px 1px -2px #0019CF inset;
+    z-index: -1;
+}
+
+.bar-bas {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 3px;
+    background: #1255E7;
+    border-top: 1px solid #0855DD;
+    box-shadow: 0 4px 1px -2px #166AEE inset, 0 -3px 1px -2px #0019CF inset;
+    z-index: -1;
+}
+
+.bar-invention {
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 30px;
+    background: #1255E7;
+    border-top: 1px solid #0855DD;
+    box-shadow: 0 4px 1px -2px #166AEE inset, 0 -3px 1px -2px #0019CF inset;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    z-index: -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-right: 15px;
+    padding-left: 15px;
+    box-sizing: border-box;
+}
+
+.invention {
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    border-left: 3px solid #0855DD;
+    border-right: 3px solid #0855DD;
+    border-bottom: 3px solid #0855DD;
+    width: 600px;
+    height: 500px;
+    background: white;
+    margin-top: 100px;
+    margin-right: auto;
+    margin-left: auto;
+    position: relative;
+}
+
+.invention li img {
+    width: 20px;
+    height: auto;
+}
+
+.scroll-bar {
+    position: relative;
+    width: 100%;
+    height: 40px;
+    box-sizing: border-box;
+    background-color: #F8F7F3;
+    box-sizing: border-box;
+    border: solid 2px #EEEDE5;
+    display: flex;
+    justify-content: space-between;
+    /* background-color: blue; */
+}
+
+.scroller{
+    /* background-color: red; */
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    cursor: pointer;
+}
+
+.fleche-gauche, .fleche-droite{
+    cursor: pointer;
+}
+
+.wii{
+    width: 100%;
+}
+
+.overlay {
+    position: fixed; 
+    inset: 0; 
+    background-color: rgba(0, 0, 0, 0);
+    display: none;
+    justify-content: center; 
+    align-items: center; 
+}
+
+.texte-wii {
+    position: absolute;
+    top: 40px;         
+    right: 10px;
+    width: 500px;
+    max-width: 90%;
+    padding: 10px;
+    box-sizing: border-box;
+    background: white;
+    color: black;
+    text-shadow: none;  
+    z-index: 10;
+    display: none;        
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.texte-wii::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    right: 45px;     
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-bottom: 12px solid white;
+}
+
+.close{
+    background-color: #B9BBC5;
+    padding: 10px;
+    color: white;
+    position: absolute;
+    top: 10%;
+    right: 10%;
+    text-shadow:
+        -1px -1px 0 black,
+        1px -1px 0 black,
+        -1px 1px 0 black,
+        1px 1px 0 black;
+    cursor: pointer;
+}
+
+.icone:not(.hover){
+    opacity: 0.7;
+}

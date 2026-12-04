@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bureaux 3D</title>
+<title>The Desk Machine — trois bureaux, trois époques</title>
 <link rel="icon" type="image/png" href="./favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="index.css">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -12,13 +15,129 @@
 </script>
 </head>
 <body>
-<button class="arrow" id="prev" aria-label="Précédent">&#10094;</button>
-<button class="arrow" id="next" aria-label="Suivant">&#10095;</button>
-<div id="dim"></div>
-<button id="back">✕ Retour aux bureaux</button>
-<div id="label"><small></small><b></b></div>
-<div id="dots"></div>
-<div id="loading">Chargement…</div>
+
+<header class="hero" id="hero">
+  <div class="hero-colle">
+    <p class="kicker"><span>2006</span><i></i><span>2026</span><i></i><span>2046</span></p>
+    <h1 class="hero-texte" id="hero-texte">Vous entrez dans une salle et découvrez trois bureaux, trois époques.</h1>
+    <p class="hero-indice">Faites défiler <b aria-hidden="true">↓</b></p>
+  </div>
+</header>
+
+<section class="guide revele" aria-labelledby="guide-titre">
+  <div class="carte">
+    <h2 id="guide-titre">Naviguer dans la salle</h2>
+    <ul class="commandes">
+      <li>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 22V10a3 3 0 0 1 6 0v10m0-3a3 3 0 0 1 6 0v3m0-1a3 3 0 0 1 6 0v8c0 7-4 12-11 12h-2c-5 0-8-3-10-7l-5-8a3 3 0 0 1 5-3l3 4"/></svg>
+        <b>Cliquer</b><span>pour interagir avec les écrans</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 12 8 24l12 12M28 12l12 12-12 12" transform="translate(0 0)"/></svg>
+        <b>Flèches</b><span>pour passer d’un bureau à l’autre</span>
+      </li>
+      <li>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="12" width="36" height="24" rx="5"/><path d="M15 27v-6h5m-5 3h4m5 3v-6h4a1.5 1.5 0 0 1 0 3h-4m9 3h-1"/></svg>
+        <b>Échap</b><span>pour sortir d’une fenêtre</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<main>
+  <section class="viewer" id="viewer" aria-label="Les trois bureaux en 3D">
+    <button class="arrow" id="prev" aria-label="Bureau précédent">&#10094;</button>
+    <button class="arrow" id="next" aria-label="Bureau suivant">&#10095;</button>
+    <div id="dim"></div>
+    <button id="back">✕ Retour aux bureaux</button>
+    <div id="label"><small></small><b></b></div>
+    <div id="dots"></div>
+    <a class="lien-retro" id="lien-retro" href="index-page-retro.html" aria-label="Ouvrir l’écran du PC de 2006"></a>
+    <div id="loading">Chargement…</div>
+  </section>
+</main>
+
+<footer class="pied" id="pied">
+  <div class="pied-haut">
+    <div class="pied-marque">
+      <p class="logo">Trois bureaux<br><em>vingt ans d’évolution</em></p>
+      <p>Une salle, trois postes de travail, deux décennies. Du PC beige de 2006 aux hologrammes de 2046, en passant par l’ordinateur portable d’aujourd’hui : explorez les évolutions d’hier, d’aujourd’hui et de demain.</p>
+    </div>
+
+    <nav class="pied-col" aria-label="Voyager dans le temps">
+      <h3>Voyager</h3>
+      <ul>
+        <li><button type="button" class="lien" data-goto="0"><span>2006</span> Passé</button></li>
+        <li><button type="button" class="lien" data-goto="1"><span>2026</span> Le présent</button></li>
+        <li><button type="button" class="lien" data-goto="2"><span>2046</span> Le futur</button></li>
+      </ul>
+    </nav>
+
+    <nav class="pied-col" aria-label="Informations">
+      <h3>Informations</h3>
+      <ul>
+        <li><button type="button" class="lien" data-ouvrir="dlg-mentions">Mentions légales</button></li>
+        <li><button type="button" class="lien" data-ouvrir="dlg-apropos">Qui sommes-nous ?</button></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="pied-bas">
+    <p>© 2026 — The Desk Machine. Tous droits réservés.</p>
+    <a href="#hero" id="haut">Retour au début ↑</a>
+  </div>
+</footer>
+
+<!-- Pop-up : mentions légales -->
+<dialog class="modale" id="dlg-mentions" aria-labelledby="t-mentions">
+  <form method="dialog"><button class="modale-x" aria-label="Fermer">✕</button></form>
+  <div class="modale-corps">
+    <p class="modale-kicker">Informations</p>
+    <h2 id="t-mentions">Mentions légales</h2>
+
+    <h3>Éditeur du site</h3>
+    <p><b>The Desk Machine</b> est un projet étudiant réalisé par sept étudiants de 2<sup>e</sup> année de BUT MMI (Métiers du Multimédia et de l’Internet) à Champs-sur-Marne, dans le cadre de la <b>Nuit de l’Info 2026</b>.</p>
+
+    <h3>Crédits des décors 3D</h3>
+    <p>L’ensemble des décors 3D (les trois bureaux, leurs ordinateurs et leurs accessoires) ont été entièrement conçus et modélisés par les étudiants <b>Sirine Idri</b> et <b>Emeric Boisgard</b>.</p>
+
+    <h3>Technologies et polices</h3>
+    <p>Modélisation : Blender. Affichage temps réel : three.js. Polices Fraunces et JetBrains Mono, distribuées sous licence SIL Open Font via Google Fonts.</p>
+
+    <h3>Crédits des visuels de l’écran 2026</h3>
+    <p><span class="a-completer">[sources et droits des images Tesla, Riemann et Spider-Man à compléter]</span></p>
+
+    <h3>Hébergement</h3>
+    <p><span class="a-completer">[nom et adresse de l’hébergeur à compléter]</span></p>
+
+    <h3>Propriété intellectuelle</h3>
+    <p>Les modèles 3D, les textes et le code de ce site sont la propriété de leurs auteurs. Toute reproduction sans autorisation est interdite.</p>
+
+    <h3>Données personnelles</h3>
+    <p>Ce site ne dépose aucun cookie et ne collecte aucune donnée personnelle. Le chargement des polices depuis Google Fonts peut toutefois transmettre l’adresse IP du visiteur à ce service.</p>
+  </div>
+</dialog>
+
+<!-- Pop-up : qui sommes-nous -->
+<dialog class="modale" id="dlg-apropos" aria-labelledby="t-apropos">
+  <form method="dialog"><button class="modale-x" aria-label="Fermer">✕</button></form>
+  <div class="modale-corps">
+    <p class="modale-kicker">Informations</p>
+    <h2 id="t-apropos">Qui sommes-nous ?</h2>
+    <p>Nous sommes <b>sept étudiants en 2<sup>e</sup> année de BUT MMI</b> à Champs-sur-Marne, et nous participons à la <b>Nuit de l’Info 2026</b>. En une nuit, nous avons imaginé un voyage dans le temps à travers trois bureaux : celui de 2006, celui d’aujourd’hui et celui de 2046.</p>
+    <ul class="equipe">
+      <li><b>Sirine Idri</b></li>
+      <li><b>Emeric Boisgard</b></li>
+      <li><b>Matthias Maréchal</b></li>
+      <li><b>Thomas Ferreira</b></li>
+      <li><b>Yogan Chrétien</b></li>
+      <li><b>Maéline Vautier</b></li>
+      <li><b>Bakary Sissoko</b></li>
+    </ul>
+  </div>
+</dialog>
+
 <script type="module" src="main.js"></script>
+<script src="page.js"></script>
 </body>
 </html>

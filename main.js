@@ -16,7 +16,10 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
-document.body.prepend(renderer.domElement);
+const stage = document.getElementById('viewer');
+stage.prepend(renderer.domElement);
+let inView = true;
+new IntersectionObserver((es) => { inView = es[0].isIntersecting; }, { threshold: 0 }).observe(stage);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b0d14);
@@ -85,7 +88,7 @@ const HOLO_SRC = './ecran-holographique.html?integre';
 const IFW = 1280;
 const cssR = new CSS3DRenderer();
 cssR.domElement.id = 'css';
-document.body.insertBefore(cssR.domElement, document.getElementById('dim').nextSibling);
+document.getElementById('dim').after(cssR.domElement);
 const cssScene = new THREE.Scene();
 const wrap = (d) => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const raycaster = new THREE.Raycaster();
@@ -130,55 +133,39 @@ function setupHolo(root) {
     yaw: Math.atan2(-f.x, -f.z), pitch: 0, roll: 0, hfov } };
 }
 
+
+// ---------- Écran du MacBook 2026 (canvas -> texture) ----------
 function setupMacbookScreen(root) {
   const macbook = root.getObjectByName('Cube013') || root.getObjectByName('Cube.013');
-  if (!macbook) {
-    console.warn('MacBook introuvable dans ordinateurs.glb');
-    return;
-  }
-
+  if (!macbook) return console.warn('MacBook introuvable dans ordinateurs.glb');
   let screenMesh = null;
-  macbook.traverse((object) => {
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    if (object.isMesh && materials.some((material) => material && material.name === 'ECRAN')) {
-      screenMesh = object;
-    }
+  macbook.traverse((o) => {
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    if (o.isMesh && ms.some((m) => m && m.name === 'ECRAN')) screenMesh = o;
   });
-  if (!screenMesh) {
-    console.warn('Surface de l’écran du MacBook introuvable');
-    return;
-  }
-
+  if (!screenMesh) return console.warn('Surface de l’écran du MacBook introuvable');
   const geometry = screenMesh.geometry.clone();
-  const positions = geometry.attributes.position;
+  const pos = geometry.attributes.position;
   let minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (let i = 0; i < positions.count; i++) {
-    minY = Math.min(minY, positions.getY(i));
-    maxY = Math.max(maxY, positions.getY(i));
-    minZ = Math.min(minZ, positions.getZ(i));
-    maxZ = Math.max(maxZ, positions.getZ(i));
+  for (let i = 0; i < pos.count; i++) {
+    minY = Math.min(minY, pos.getY(i)); maxY = Math.max(maxY, pos.getY(i));
+    minZ = Math.min(minZ, pos.getZ(i)); maxZ = Math.max(maxZ, pos.getZ(i));
   }
-  // Remplace les UV d’atlas du GLB par des coordonnées couvrant tout l’écran.
-  const uv = new Float32Array(positions.count * 2);
-  for (let i = 0; i < positions.count; i++) {
-    uv[i * 2] = (maxZ - positions.getZ(i)) / (maxZ - minZ);
-    uv[i * 2 + 1] = (positions.getY(i) - minY) / (maxY - minY);
+  const uv = new Float32Array(pos.count * 2);   // UV couvrant tout l’écran
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (maxZ - pos.getZ(i)) / (maxZ - minZ);
+    uv[i * 2 + 1] = (pos.getY(i) - minY) / (maxY - minY);
   }
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   screenMesh.geometry = geometry;
-
   const preview = createScreen2026({ onDestroy: openGame });
-  screenMesh.material = new THREE.MeshBasicMaterial({
-    map: preview.texture,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-  });
+  screenMesh.material = new THREE.MeshBasicMaterial({ map: preview.texture, side: THREE.DoubleSide, toneMapped: false });
   macbookScreen = { mesh: screenMesh, preview, animateUntil: 0 };
 }
-
-function hitMacbookScreen(event) {
+function hitMacbookScreen(e) {
   if (!macbookScreen || tr || full || index !== 1) return null;
-  ndc.set((event.clientX / innerWidth) * 2 - 1, -(event.clientY / innerHeight) * 2 + 1);
+  const rc = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   return raycaster.intersectObject(macbookScreen.mesh, true)[0] || null;
 }
@@ -186,9 +173,8 @@ function hitMacbookScreen(event) {
 // ---------- Casse-briques : « détruire le site » ----------
 function openGame() {
   if (document.getElementById('game-overlay')) return;
-  if (macbookScreen) {   // capture de l'écran 2026 : le jeu en fait ses briques
-    const now = performance.now() / 1000;
-    macbookScreen.preview.update(now);
+  if (macbookScreen) {   // capture de l’écran 2026 : le jeu en fait ses briques
+    macbookScreen.preview.update(performance.now() / 1000);
     try { window.siteSnapshot = macbookScreen.preview.canvas.toDataURL('image/png'); }
     catch (e) { console.warn('Capture impossible :', e); }
   }
@@ -197,6 +183,7 @@ function openGame() {
   o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000';
   const f = document.createElement('iframe');
   f.src = 'casse-briques/index.html';
+  f.title = 'Casse-briques';
   f.style.cssText = 'width:100%;height:100%;border:0';
   const q = document.createElement('button');
   q.textContent = '✕ Quitter';
@@ -204,12 +191,10 @@ function openGame() {
   o.append(f, q);
   document.body.appendChild(o);
   f.addEventListener('load', () => f.contentWindow.focus());
-
   const close = () => { o.remove(); removeEventListener('message', onMsg); };
   const onMsg = (e) => {
     if (e.source === f.contentWindow && e.data?.type === 'breakout-win') {
-      close();
-      // site détruit : l'écran du MacBook devient noir
+      close();   // site détruit : l’écran du MacBook devient noir
       if (macbookScreen) macbookScreen.mesh.material = new THREE.MeshBasicMaterial({ color: 0x000000 });
     }
   };
@@ -225,29 +210,11 @@ function setHover(v) {
 }
 function hit(e) {
   if (!holo || tr || full || index !== 2) return false;
-  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const rc = stage.getBoundingClientRect();
+  ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   return raycaster.intersectObject(holo.mesh, true).length > 0;
 }
-renderer.domElement.addEventListener('pointermove', (event) => {
-  if (index === 1) {
-    setHover(false);
-    renderer.domElement.classList.toggle('pointer', !!hitMacbookScreen(event));
-  } else {
-    setHover(hit(event));
-  }
-});
-renderer.domElement.addEventListener('click', (event) => {
-  const screenHit = hitMacbookScreen(event);
-  if (screenHit && screenHit.uv) {
-    const now = performance.now() / 1000;
-    macbookScreen.preview.click(screenHit.uv.x, screenHit.uv.y, now);
-    macbookScreen.preview.update(now);
-    macbookScreen.animateUntil = now + 0.65;
-    return;
-  }
-  if (hit(event)) enterFull();
-});
 function flyTo(b, ms, done) {
   const a = current;
   tr = { a, b, dyaw: wrap(b.yaw - a.yaw), duration: ms, start: performance.now(), done };
@@ -256,7 +223,7 @@ function flyTo(b, ms, done) {
 function enterFull() {
   setHover(false);
   document.getElementById('dim').classList.add('on');
-  document.body.classList.add('full');
+  stage.classList.add('full');
   flyTo(holo.full, 1300, () => { full = true; holo.el.classList.add('live'); });
 }
 function exitFull() {
@@ -264,8 +231,23 @@ function exitFull() {
   full = false;
   holo.el.classList.remove('live');
   document.getElementById('dim').classList.remove('on');
-  flyTo(viewPose(VIEWS[2]), 1300, () => document.body.classList.remove('full'));
+  flyTo(viewPose(VIEWS[2]), 1300, () => stage.classList.remove('full'));
 }
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (index === 1) { setHover(false); renderer.domElement.classList.toggle('pointer', !!hitMacbookScreen(e)); }
+  else setHover(hit(e));
+});
+renderer.domElement.addEventListener('click', (e) => {
+  const s = hitMacbookScreen(e);
+  if (s && s.uv) {
+    const now = performance.now() / 1000;
+    macbookScreen.preview.click(s.uv.x, s.uv.y, now);
+    macbookScreen.preview.update(now);
+    macbookScreen.animateUntil = now + 0.65;
+    return;
+  }
+  if (hit(e)) enterFull();
+});
 document.getElementById('back').onclick = exitFull;
 const lock = (b) => document.querySelectorAll('.arrow').forEach((x) => (x.disabled = b));
 
@@ -278,7 +260,7 @@ function applyPose(p) {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h);
   composer.setSize(w, h);
   cssR.setSize(w, h);
@@ -287,6 +269,7 @@ function resize() {
 }
 
 // ---------- État / navigation ----------
+const lienRetro = document.getElementById('lien-retro');
 let index = 0;
 let current = viewPose(VIEWS[0]);
 let tr = null;
@@ -314,17 +297,28 @@ document.getElementById('next').onclick = () => go(1);
 document.getElementById('prev').onclick = () => go(-1);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') exitFull();
+  if (!inView || document.getElementById('game-overlay')) return;
   if (e.key === 'ArrowRight') go(1);
   if (e.key === 'ArrowLeft') go(-1);
 });
-addEventListener('resize', resize);
+
+// saut direct vers un bureau (liens du pied de page)
+addEventListener('goto-desk', (e) => {
+  const to = e.detail;
+  if (tr || full || to === index || !VIEWS[to]) return;
+  const dir = (to - index + VIEWS.length) % VIEWS.length === 1 ? 1 : -1;
+  tr = makeTransition(index, to, dir, DURATION);
+  tr.start = performance.now();
+  tr.done = () => { index = to; updateUI(); };
+  lock(true);
+});
+new ResizeObserver(resize).observe(stage);
 
 // ---------- Boucle ----------
 function frame(now) {
   requestAnimationFrame(frame);
-  if (macbookScreen && now / 1000 < macbookScreen.animateUntil) {
-    macbookScreen.preview.update(now / 1000);
-  }
+  if (!inView) return; // visionneuse hors écran : on ne rend rien
+  if (macbookScreen && now / 1000 < macbookScreen.animateUntil) macbookScreen.preview.update(now / 1000);
   if (tr) {
     const t = (now - tr.start) / tr.duration;
     current = poseAt(tr, t);
@@ -337,6 +331,7 @@ function frame(now) {
     }
   }
   applyPose(current);
+  lienRetro.classList.toggle('on', index === 0 && !tr && !full); // lien visible seulement devant le bureau 2006
 
   // vitesse angulaire -> vecteur de flou en espace écran
   const dYaw = current.yaw - prev.yaw;
@@ -349,7 +344,7 @@ function frame(now) {
   prev = current;
 
   // flou CSS + visibilité de l'écran holographique
-  cssR.domElement.style.setProperty('--flou', Math.min(10, Math.hypot(sx, sy) * innerWidth * 0.12).toFixed(1) + 'px');
+  cssR.domElement.style.setProperty('--flou', Math.min(10, Math.hypot(sx, sy) * stage.clientWidth * 0.12).toFixed(1) + 'px');
   if (holo) {
     camera.updateMatrixWorld();
     const fr = new THREE.Frustum().setFromProjectionMatrix(
