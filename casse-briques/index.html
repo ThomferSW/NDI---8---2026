@@ -1,0 +1,35 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Casse-Briques</title>
+</head>
+<body>
+    <section id="game" class="game">
+        <button id="rules-btn" class="btn rules-btn">Règles de jeu</button>
+        <div class="rules" id="rules">
+            <h2>Règles de jeu</h2>
+            <p>Utilisez les touches gauche et droite du clavier pour diriger la planche <br>
+                La balle doit rebondir sur la planche pour rentrer briser les briques</p>
+            <p>Si elle tombe à même le sol, vous perdez une vie. Le jeu s'arrete dès que vous n'avez plus de vie </p>
+            <button id="close-btn" class="btn close-btn">Quitter</button>
+        </div>
+ 
+        <div class="sound-container">
+            <img src="img/sound_on.png" alt="" id="sound">
+        </div>
+ 
+        <div id="game-over">
+            <img src="img/you-won.png" alt="" id="you-won">
+            <img src="img/game-over.png" alt="" id="you-lose">
+            <div id="restart">Rejouer</div>
+        </div>
+ 
+        <canvas id="canvas" width="800" height="640"></canvas>
+    </section>
+    <script src="components.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>

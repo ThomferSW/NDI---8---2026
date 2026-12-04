@@ -167,7 +167,7 @@ function setupMacbookScreen(root) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   screenMesh.geometry = geometry;
 
-  const preview = createScreen2026();
+  const preview = createScreen2026({ onDestroy: openGame });
   screenMesh.material = new THREE.MeshBasicMaterial({
     map: preview.texture,
     side: THREE.DoubleSide,
@@ -181,6 +181,40 @@ function hitMacbookScreen(event) {
   ndc.set((event.clientX / innerWidth) * 2 - 1, -(event.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   return raycaster.intersectObject(macbookScreen.mesh, true)[0] || null;
+}
+
+// ---------- Casse-briques : « détruire le site » ----------
+function openGame() {
+  if (document.getElementById('game-overlay')) return;
+  if (macbookScreen) {   // capture de l'écran 2026 : le jeu en fait ses briques
+    const now = performance.now() / 1000;
+    macbookScreen.preview.update(now);
+    try { window.siteSnapshot = macbookScreen.preview.canvas.toDataURL('image/png'); }
+    catch (e) { console.warn('Capture impossible :', e); }
+  }
+  const o = document.createElement('div');
+  o.id = 'game-overlay';
+  o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#000';
+  const f = document.createElement('iframe');
+  f.src = 'casse-briques/index.html';
+  f.style.cssText = 'width:100%;height:100%;border:0';
+  const q = document.createElement('button');
+  q.textContent = '✕ Quitter';
+  q.style.cssText = 'position:absolute;top:16px;right:16px;z-index:1;padding:8px 16px;border-radius:99px;border:1px solid #fff8;background:#0008;color:#fff;cursor:pointer';
+  o.append(f, q);
+  document.body.appendChild(o);
+  f.addEventListener('load', () => f.contentWindow.focus());
+
+  const close = () => { o.remove(); removeEventListener('message', onMsg); };
+  const onMsg = (e) => {
+    if (e.source === f.contentWindow && e.data?.type === 'breakout-win') {
+      close();
+      // site détruit : l'écran du MacBook devient noir
+      if (macbookScreen) macbookScreen.mesh.material = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    }
+  };
+  q.onclick = close;
+  addEventListener('message', onMsg);
 }
 
 function setHover(v) {

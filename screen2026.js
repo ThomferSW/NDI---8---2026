@@ -16,7 +16,7 @@ const ITEMS = [
 
 // imagesBase : dossier des images (par défaut : à côté de ce fichier, sinon dans un sous-dossier "images/").
 // Exemple si elles sont ailleurs : createScreen2026({ imagesBase: '/assets/images/' })
-export function createScreen2026({ onDiscover, onComplete, imagesBase } = {}) {
+export function createScreen2026({ onDiscover, onComplete, onDestroy, imagesBase } = {}) {
   const bases = imagesBase
     ? [new URL(imagesBase, document.baseURI)]
     : [new URL('./', import.meta.url), new URL('./images/', import.meta.url)];
@@ -70,6 +70,11 @@ export function createScreen2026({ onDiscover, onComplete, imagesBase } = {}) {
     ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(28 + i * 24, 28, 7, 0, 7); ctx.fill(); });
     ctx.font = '600 20px system-ui, sans-serif';
     ctx.textAlign = 'right'; ctx.fillStyle = BG; ctx.fillText(`${count}/3`, W - 28, 35);
+
+    // bouton « Détruire le site »
+    ctx.fillStyle = '#ff5f57'; ctx.beginPath(); ctx.roundRect(W - 250, 12, 170, 32, 16); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('💥 Détruire le site', W - 165, 33);
 
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '700 38px system-ui, sans-serif';
     ctx.fillText("L'humain délègue le raisonnement", CARD.x0, 104);
@@ -128,6 +133,7 @@ export function createScreen2026({ onDiscover, onComplete, imagesBase } = {}) {
   // u,v = raycaster.intersectObject(plane)[0].uv
   function click(u, v, t) {
     const px = u * W, py = (1 - v) * H;
+    if (px >= W - 250 && px <= W - 80 && py >= 12 && py <= 44) { onDestroy && onDestroy(); return; }
     ITEMS.forEach((item, i) => {
       const x = cardX(i);
       if (state.found[i] === null && px >= x && px <= x + CARD.w && py >= CARD.y && py <= CARD.y + CARD.h) {
