@@ -44,7 +44,7 @@ button{font:inherit;color:inherit}
 /* L'écran : translucide, bord lumineux, légère inclinaison en 3D */
 .ecran{
   position:relative; display:grid; grid-template-rows:auto 1fr auto; overflow:hidden;
-  width:min(62rem,94vw); aspect-ratio:16/10; border-radius:1rem;
+  width:min(62rem,94vw); aspect-ratio:16/10; min-height:34rem; border-radius:1rem;
   border:.0625rem solid rgba(111,227,255,calc(.7*var(--intensite)));
   background:
     linear-gradient(180deg,rgba(111,227,255,calc(.16*var(--intensite))),rgba(30,80,150,calc(.1*var(--intensite)))),
@@ -93,6 +93,17 @@ button{font:inherit;color:inherit}
 .jauge-remplie{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--couleur-accent-2),var(--couleur-accent));box-shadow:0 0 .6rem var(--couleur-accent);transition:width 1s}
 .courbe{display:block;width:100%;height:2.75rem;color:var(--couleur-accent);filter:drop-shadow(0 0 .3rem var(--couleur-accent))}
 
+/* ===== Évolutions à venir (colonne de gauche) ===== */
+.colonne-gauche{display:grid;gap:1.25rem;align-content:start;min-width:0}
+.widget-evolutions{padding:.9rem 1rem;border:.0625rem solid var(--couleur-bord);border-radius:.9rem;background:rgba(4,12,28,.4)}
+.liste-evolutions{margin:0;padding:0;list-style:none}
+.evolution{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:.15rem 1rem;padding:.65rem 0;border-bottom:.0625rem solid rgba(140,200,255,.14)}
+.evolution:first-child{padding-top:0}
+.evolution:last-child{padding-bottom:0;border-bottom:0}
+.evolution-titre{grid-column:1;margin:0;font-weight:600;line-height:1.3;text-shadow:0 0 .6rem rgba(111,227,255,.35)}
+.evolution-auteur{grid-column:1;margin:0;font-size:.8125rem;color:var(--couleur-texte-doux)}
+.evolution-annee{grid-column:2;grid-row:1;font-size:1.125rem;font-weight:300;color:var(--couleur-accent);text-shadow:0 0 .8rem var(--couleur-accent)}
+
 /* ===== Dock ===== */
 .dock{display:flex;justify-content:center;gap:.4rem;margin:0 auto .75rem;padding:.5rem;border:.0625rem solid var(--couleur-bord);border-radius:1rem;background:rgba(4,12,28,.5)}
 .dock-btn{
@@ -133,7 +144,7 @@ button{font:inherit;color:inherit}
 /* ===== Mode intégré (?integre) ===== */
 body.mode-integre .scene{padding:0}
 .mode-integre .faisceau,.mode-integre .socle{display:none}
-.mode-integre .ecran{width:100vw;height:100dvh;aspect-ratio:auto;border-radius:0}
+.mode-integre .ecran{width:100vw;height:100dvh;min-height:0;aspect-ratio:auto;border-radius:0}
 
 /* ===== Petits écrans ===== */
 @media (max-width:40rem){
@@ -159,10 +170,17 @@ body.mode-integre .scene{padding:0}
     </header>
 
     <div class="bureau" id="bureau">
-      <section aria-label="Heure et date">
-        <time class="grande-heure" id="horloge">--:--</time>
-        <p class="date" id="date"></p>
-      </section>
+      <div class="colonne-gauche">
+        <section aria-label="Heure et date">
+          <time class="grande-heure" id="horloge">--:--</time>
+          <p class="date" id="date"></p>
+        </section>
+
+        <section class="widget-evolutions" aria-labelledby="titre-evolutions">
+          <h2 class="widget-titre" id="titre-evolutions">Infos du jour</h2>
+          <ul class="liste-evolutions" id="liste-evolutions"></ul>
+        </section>
+      </div>
 
       <section class="widget-systeme" aria-label="État du système">
         <h2 class="widget-titre">Système</h2>
@@ -318,6 +336,38 @@ body.mode-integre .scene{padding:0}
     ecran.style.setProperty('--rx', `${4 - y * 8}deg`);
   });
   scene.addEventListener('pointerleave', reinitialiserInclinaison);
+
+  /* ---------- Évolutions à venir : modifie simplement ce tableau ---------- */
+  const evolutions = [
+    { titre: 'Minecraft Réalité Augmentée', annee: 2046 },
+    { titre: '1er homme sur Mars', auteur: 'La NASA', annee: 2046 },
+    { titre: 'Star Wars : L’IA contre-attaque', auteur: 'Matthias Maréchal', annee: 2046 }
+  ];
+  const listeEvolutions = document.getElementById('liste-evolutions');
+  for (const evolution of evolutions) {
+    const ligne = document.createElement('li');
+    ligne.className = 'evolution';
+
+    const titre = document.createElement('p');
+    titre.className = 'evolution-titre';
+    titre.textContent = evolution.titre; // textContent : jamais d'HTML injecté
+    ligne.append(titre);
+
+    if (evolution.auteur) {
+      const auteur = document.createElement('p');
+      auteur.className = 'evolution-auteur';
+      auteur.textContent = `par ${evolution.auteur}`;
+      ligne.append(auteur);
+    }
+
+    const annee = document.createElement('time');
+    annee.className = 'evolution-annee';
+    annee.dateTime = String(evolution.annee);
+    annee.textContent = evolution.annee;
+    ligne.append(annee);
+
+    listeEvolutions.append(ligne);
+  }
 
   /* ---------- Horloge ---------- */
   const horloge = document.getElementById('horloge');
