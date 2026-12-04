@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Aperçu écran 2026</title>
+<style>html,body{margin:0;height:100%;background:#111;overflow:hidden}</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { createScreen2026 } from './screen2026.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0, 2.2);
+
+const screen = createScreen2026({
+  onDiscover: (item) => console.log('trouvé :', item.title),
+  onComplete: () => console.log('salle 2026 terminée'),
+});
+const plane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1.6, 1),
+  new THREE.MeshBasicMaterial({ map: screen.texture })
+);
+scene.add(plane);
+
+const clock = new THREE.Clock();
+const ray = new THREE.Raycaster();
+addEventListener('click', (e) => {
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  const hit = ray.intersectObject(plane)[0];
+  if (hit) screen.click(hit.uv.x, hit.uv.y, clock.getElapsedTime());
+});
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+});
+
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  screen.update(t);
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

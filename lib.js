@@ -12,8 +12,8 @@ export const REF_ASPECT = 16 / 9; // format des rendus Blender (1920 x 1080)
 export const VIEWS = [
   {
     id: 'retro',
-    title: 'PC rétro',
-    subtitle: 'Bureau 01',
+    title: 'Passé',
+    subtitle: '2006',
     position: [2.3656, 5.1959, -1.1531],
     yaw: 1.63584,
     pitch: -0.12453,
@@ -22,8 +22,8 @@ export const VIEWS = [
   },
   {
     id: 'laptop',
-    title: 'Ordinateur portable',
-    subtitle: 'Bureau 02',
+    title: 'Le présent',
+    subtitle: '2026',
     position: [4.7741, 4.4292, -6.5137],
     yaw: 0.01005,
     pitch: -0.14507,
@@ -32,8 +32,8 @@ export const VIEWS = [
   },
   {
     id: 'holo',
-    title: 'Hologramme',
-    subtitle: 'Bureau 03',
+    title: 'Le futur',
+    subtitle: '2046',
     position: [4.1417, 2.4245, -1.0424],
     yaw: -1.50765,
     pitch: 0.0399,

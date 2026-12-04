@@ -1,827 +1,275 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Halo — interface holographique</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
-  <!--
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halo — interface holographique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+
+<!--
   ÉCRAN HOLOGRAPHIQUE « Halo » — HTML/CSS/JS vanilla
   1. Seul     : ouvre le fichier.
   2. Intégré  : <iframe src="ecran-holographique.html?integre"> (fond transparent, sans socle ni faisceau)
   3. Pilotage : window.EcranHolo.ouvrir('fichiers') / fermer('fichiers')
                 ou postMessage({type:'ecran-holo:ouvrir', app:'terminal'}, '*')
 -->
-  <style>
-    /* ===== Variables (mêmes noms que la fenêtre IA pour que les deux se marient) ===== */
-    :root {
-      --couleur-bord: rgba(140, 200, 255, .26);
-      --couleur-texte: #e9f3ff;
-      --couleur-texte-doux: #a3bad6;
-      --couleur-accent: #6fe3ff;
-      --couleur-accent-2: #8b8cff;
-      --intensite: .8;
-      /* 0.3 → 1 : réglable dans l'app Réglages */
-      --balayage: 1;
-      /* 1 = lignes de balayage visibles, 0 = masquées */
-      --police: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-
-    /* ===== Base ===== */
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box
-    }
-
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      font-family: var(--police);
-      color: var(--couleur-texte);
-      font-size: clamp(.875rem, .84rem + .15vw, 1rem);
-      line-height: 1.5;
-      background: radial-gradient(110% 80% at 50% 10%, #0e2346 0%, #050b19 60%, #02050c 100%);
-    }
-
-    body.mode-integre {
-      background: transparent
-    }
-
-    button {
-      font: inherit;
-      color: inherit
-    }
-
-    :focus-visible {
-      outline: .125rem solid var(--couleur-accent);
-      outline-offset: .125rem
-    }
-
-    /* ===== Scène : écran + faisceau + socle ===== */
-    .scene {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100dvh;
-      padding: 1.5rem 0
-    }
-
-    /* L'écran : translucide, bord lumineux, légère inclinaison en 3D */
-    .ecran {
-      position: relative;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      overflow: hidden;
-      width: min(62rem, 94vw);
-      aspect-ratio: 16/10;
-      min-height: 34rem;
-      border-radius: 1rem;
-      border: .0625rem solid rgba(111, 227, 255, calc(.7*var(--intensite)));
-      background:
-        linear-gradient(180deg, rgba(111, 227, 255, calc(.16*var(--intensite))), rgba(30, 80, 150, calc(.1*var(--intensite)))),
-        rgba(4, 12, 28, .5);
-      box-shadow: 0 0 3.5rem rgba(111, 227, 255, calc(.35*var(--intensite))), inset 0 0 4rem rgba(111, 227, 255, calc(.12*var(--intensite)));
-      transform: perspective(75rem) rotateX(var(--rx, 4deg)) rotateY(var(--ry, 0deg));
-      transition: transform .25s ease-out;
-      animation: allumage 1.4s cubic-bezier(.2, .7, .2, 1) both;
-      /* le seul moment orchestré */
-    }
-
-    /* Lignes de balayage par-dessus tout le contenu */
-    .ecran::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 100;
-      pointer-events: none;
-      opacity: var(--balayage);
-      background: repeating-linear-gradient(0deg, rgba(111, 227, 255, .06) 0 .125rem, transparent .125rem .3rem);
-    }
-
-    /* Allumage : une fine ligne lumineuse s'ouvre en écran (inset négatif pour ne pas couper la lueur) */
-    @keyframes allumage {
-      0% {
-        clip-path: inset(49.6% 0 49.6% 0);
-        opacity: 0;
-        filter: brightness(2.5)
-      }
-
-      25% {
-        clip-path: inset(49.6% 0 49.6% 0);
-        opacity: 1;
-        filter: brightness(2.5)
-      }
-
-      100% {
-        clip-path: inset(-6rem);
-        opacity: 1;
-        filter: brightness(1)
-      }
-    }
-
-    .faisceau {
-      width: min(30rem, 70vw);
-      height: 5rem;
-      clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%);
-      background: linear-gradient(180deg, rgba(111, 227, 255, calc(.06*var(--intensite))), rgba(111, 227, 255, calc(.4*var(--intensite))));
-    }
-
-    .socle {
-      width: min(24rem, 60vw);
-      height: 1.6rem;
-      border-radius: 50%;
-      border: .0625rem solid var(--couleur-bord);
-      background: radial-gradient(ellipse at 50% 40%, rgba(111, 227, 255, .9) 0, rgba(111, 227, 255, .25) 35%, rgba(10, 30, 60, .85) 70%);
-      box-shadow: 0 0 2.5rem rgba(111, 227, 255, calc(.5*var(--intensite))), 0 .6rem 1.5rem rgba(0, 0, 0, .5);
-    }
-
-    /* ===== Barre d'état ===== */
-    .barre-etat {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: .6rem 1.25rem;
-      border-bottom: .0625rem solid var(--couleur-bord);
-      font-size: .875rem
-    }
-
-    .logo {
-      margin: 0;
-      font-weight: 600
-    }
-
-    .connecte {
-      display: flex;
-      align-items: center;
-      gap: .5rem;
-      margin: 0;
-      color: var(--couleur-texte-doux)
-    }
-
-    .connecte::before {
-      content: "";
-      width: .5rem;
-      height: .5rem;
-      border-radius: 50%;
-      background: #5dffb0;
-      box-shadow: 0 0 .6rem #5dffb0
-    }
-
-    /* ===== Bureau : widgets + zone des fenêtres ===== */
-    .bureau {
-      position: relative;
-      display: grid;
-      grid-template-columns: 1fr minmax(0, 17rem);
-      gap: 1.5rem;
-      align-items: start;
-      padding: 1.25rem 1.5rem;
-      overflow: hidden
-    }
-
-    .grande-heure {
-      display: block;
-      font-size: clamp(2.2rem, 1.5rem + 3vw, 3.75rem);
-      font-weight: 300;
-      line-height: 1;
-      text-shadow: 0 0 1rem rgba(111, 227, 255, .6)
-    }
-
-    .date {
-      margin: .5rem 0 0;
-      color: var(--couleur-texte-doux);
-      text-transform: capitalize
-    }
-
-    .widget-systeme {
-      padding: .9rem 1rem;
-      border: .0625rem solid var(--couleur-bord);
-      border-radius: .9rem;
-      background: rgba(4, 12, 28, .4)
-    }
-
-    .widget-titre {
-      margin: 0 0 .75rem;
-      font-size: .875rem;
-      font-weight: 600
-    }
-
-    .metrique {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: .25rem .5rem;
-      margin-bottom: .7rem;
-      font-size: .8125rem
-    }
-
-    .jauge {
-      grid-column: 1/-1;
-      height: .35rem;
-      border-radius: 1rem;
-      background: rgba(111, 227, 255, .14);
-      overflow: hidden
-    }
-
-    .jauge-remplie {
-      display: block;
-      height: 100%;
-      width: 0;
-      background: linear-gradient(90deg, var(--couleur-accent-2), var(--couleur-accent));
-      box-shadow: 0 0 .6rem var(--couleur-accent);
-      transition: width 1s
-    }
-
-    .courbe {
-      display: block;
-      width: 100%;
-      height: 2.75rem;
-      color: var(--couleur-accent);
-      filter: drop-shadow(0 0 .3rem var(--couleur-accent))
-    }
-
-    /* ===== Évolutions à venir (colonne de gauche) ===== */
-    .colonne-gauche {
-      display: grid;
-      gap: 1.25rem;
-      align-content: start;
-      min-width: 0
-    }
-
-    .widget-evolutions {
-      padding: .9rem 1rem;
-      border: .0625rem solid var(--couleur-bord);
-      border-radius: .9rem;
-      background: rgba(4, 12, 28, .4)
-    }
-
-    .liste-evolutions {
-      margin: 0;
-      padding: 0;
-      list-style: none
-    }
-
-    .evolution {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: baseline;
-      gap: .15rem 1rem;
-      padding: .65rem 0;
-      border-bottom: .0625rem solid rgba(140, 200, 255, .14)
-    }
-
-    .evolution:first-child {
-      padding-top: 0
-    }
-
-    .evolution:last-child {
-      padding-bottom: 0;
-      border-bottom: 0
-    }
-
-    .evolution-titre {
-      grid-column: 1;
-      margin: 0;
-      font-weight: 600;
-      line-height: 1.3;
-      text-shadow: 0 0 .6rem rgba(111, 227, 255, .35)
-    }
-
-    .evolution-auteur {
-      grid-column: 1;
-      margin: 0;
-      font-size: .8125rem;
-      color: var(--couleur-texte-doux)
-    }
-
-    .evolution-annee {
-      grid-column: 2;
-      grid-row: 1;
-      font-size: 1.125rem;
-      font-weight: 300;
-      color: var(--couleur-accent);
-      text-shadow: 0 0 .8rem var(--couleur-accent)
-    }
-
-    /* ===== Dock ===== */
-    .dock {
-      display: flex;
-      justify-content: center;
-      gap: .4rem;
-      margin: 0 auto .75rem;
-      padding: .5rem;
-      border: .0625rem solid var(--couleur-bord);
-      border-radius: 1rem;
-      background: rgba(4, 12, 28, .5)
-    }
-
-    .dock-btn {
-      display: grid;
-      justify-items: center;
-      gap: .25rem;
-      min-width: 4.75rem;
-      padding: .5rem .6rem;
-      cursor: pointer;
-      font-size: .8125rem;
-      background: none;
-      border: .0625rem solid transparent;
-      border-radius: .8rem;
-    }
-
-    .dock-btn:hover,
-    .dock-btn[aria-pressed="true"] {
-      background: rgba(111, 227, 255, .14);
-      border-color: var(--couleur-bord)
-    }
-
-    .icone {
-      width: 1.5rem;
-      height: 1.5rem;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.6;
-      stroke-linecap: round;
-      stroke-linejoin: round
-    }
-
-    /* ===== Fenêtres d'application ===== */
-    .fenetre-app {
-      position: absolute;
-      width: min(23rem, 92%);
-      border-radius: .9rem;
-      border: .0625rem solid var(--couleur-bord);
-      background: rgba(5, 14, 32, .92);
-      box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .4), 0 0 1.5rem rgba(111, 227, 255, .18);
-      animation: apparition .25s ease-out;
-    }
-
-    .fenetre-app:focus {
-      outline: none
-    }
-
-    @keyframes apparition {
-      from {
-        opacity: 0;
-        transform: translateY(.6rem) scale(.97)
-      }
-    }
-
-    .fenetre-app-barre {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: .5rem .6rem .5rem .9rem;
-      border-bottom: .0625rem solid var(--couleur-bord);
-      cursor: grab;
-      touch-action: none;
-      user-select: none
-    }
-
-    .fenetre-app-titre {
-      margin: 0;
-      font-size: .9375rem;
-      font-weight: 600
-    }
-
-    .btn-fermer {
-      display: grid;
-      place-items: center;
-      width: 2rem;
-      height: 2rem;
-      border-radius: 50%;
-      cursor: pointer;
-      background: rgba(255, 255, 255, .06);
-      border: .0625rem solid var(--couleur-bord)
-    }
-
-    .btn-fermer:hover {
-      background: rgba(255, 255, 255, .16)
-    }
-
-    .fenetre-app-corps {
-      max-height: 14rem;
-      padding: .9rem;
-      overflow: auto;
-      font-size: .875rem
-    }
-
-    .liste {
-      margin: 0;
-      padding: 0;
-      list-style: none
-    }
-
-    .liste li {
-      display: flex;
-      justify-content: space-between;
-      padding: .45rem 0;
-      border-bottom: .0625rem solid rgba(140, 200, 255, .12)
-    }
-
-    .liste span:last-child {
-      color: var(--couleur-texte-doux)
-    }
-
-    .bulle {
-      max-width: 85%;
-      margin: 0 0 .6rem;
-      padding: .55rem .8rem;
-      border-radius: .9rem;
-      background: rgba(255, 255, 255, .07)
-    }
-
-    .bulle-envoyee {
-      margin-left: auto;
-      background: linear-gradient(135deg, #5b5ce6, #3f4fd8);
-      color: #fff
-    }
-
-    .terminal {
-      margin: 0;
-      font: .8125rem/1.6 ui-monospace, Menlo, Consolas, monospace;
-      color: var(--couleur-accent);
-      white-space: pre-wrap
-    }
-
-    .reglage {
-      display: grid;
-      gap: .4rem;
-      margin-bottom: 1rem
-    }
-
-    .reglage input[type=range] {
-      width: 100%;
-      accent-color: var(--couleur-accent)
-    }
-
-    .interrupteur {
-      display: flex;
-      align-items: center;
-      gap: .7rem;
-      width: 100%;
-      padding: .4rem 0;
-      cursor: pointer;
-      background: none;
-      border: 0;
-      text-align: left
-    }
-
-    .piste {
-      position: relative;
-      flex: none;
-      width: 2.5rem;
-      height: 1.4rem;
-      border-radius: 1rem;
-      background: rgba(255, 255, 255, .14);
-      transition: background .2s
-    }
-
-    .piste::after {
-      content: "";
-      position: absolute;
-      top: .2rem;
-      left: .2rem;
-      width: 1rem;
-      height: 1rem;
-      border-radius: 50%;
-      background: #fff;
-      transition: transform .2s
-    }
-
-    .interrupteur[aria-checked="true"] .piste {
-      background: var(--couleur-accent-2)
-    }
-
-    .interrupteur[aria-checked="true"] .piste::after {
-      transform: translateX(1.1rem)
-    }
-
-    /* ===== Mode intégré (?integre) ===== */
-    body.mode-integre .scene {
-      padding: 0
-    }
-
-    .mode-integre .faisceau,
-    .mode-integre .socle {
-      display: none
-    }
-
-    .mode-integre .ecran {
-      width: 100vw;
-      height: 100dvh;
-      min-height: 0;
-      aspect-ratio: auto;
-      border-radius: 0
-    }
-
-    /* ===== Petits écrans ===== */
-    @media (max-width:40rem) {
-      .ecran {
-        aspect-ratio: auto;
-        min-height: 32rem
-      }
-
-      .bureau {
-        grid-template-columns: 1fr
-      }
-
-      .dock-btn {
-        min-width: 3.6rem;
-        padding: .5rem .3rem
-      }
-    }
-
-    /* ===== Mouvement réduit ===== */
-    @media (prefers-reduced-motion:reduce) {
-
-      *,
-      *::before,
-      *::after {
-        animation: none !important;
-        transition-duration: .01ms !important
-      }
-    }
-  </style>
+<link rel="stylesheet" href="ecran-holographique.css">
+<link rel="stylesheet" href="evolutions-popup.css">
 </head>
-
 <body>
 
-  <main class="scene" id="scene">
-    <div class="ecran" id="ecran" role="application" aria-label="Interface holographique Halo">
+<main class="scene" id="scene">
+  <div class="ecran" id="ecran" role="application" aria-label="Interface holographique Halo">
 
-      <header class="barre-etat">
-        <p class="logo">Halo</p>
-        <p class="connecte">Connecté</p>
-      </header>
+    <header class="barre-etat">
+      <p class="logo">Halo</p>
+      <p class="connecte">Connecté</p>
+    </header>
 
-      <div class="bureau" id="bureau">
-        <div class="colonne-gauche">
-          <section aria-label="Heure et date">
-            <time class="grande-heure" id="horloge">--:--</time>
-            <p class="date" id="date"></p>
-          </section>
+    <div class="bureau" id="bureau">
+      <div class="colonne-gauche">
+        <section aria-label="Heure et date">
+          <time class="grande-heure" id="horloge">--:--</time>
+          <p class="date" id="date"></p>
+        </section>
 
-          <section class="widget-evolutions" aria-labelledby="titre-evolutions">
-            <h2 class="widget-titre" id="titre-evolutions">Infos du jour</h2>
-            <ul class="liste-evolutions" id="liste-evolutions"></ul>
-          </section>
-        </div>
-
-        <section class="widget-systeme" aria-label="État du système">
-          <h2 class="widget-titre">Système</h2>
-          <div class="metrique"><span>Processeur</span><span data-valeur="processeur">0 %</span>
-            <div class="jauge" role="meter" aria-label="Processeur" aria-valuemin="0" aria-valuemax="100"
-              aria-valuenow="0" data-metrique="processeur"><span class="jauge-remplie"></span></div>
-          </div>
-          <div class="metrique"><span>Mémoire</span><span data-valeur="memoire">0 %</span>
-            <div class="jauge" role="meter" aria-label="Mémoire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
-              data-metrique="memoire"><span class="jauge-remplie"></span></div>
-          </div>
-          <div class="metrique"><span>Réseau</span><span data-valeur="reseau">0 %</span>
-            <div class="jauge" role="meter" aria-label="Réseau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
-              data-metrique="reseau"><span class="jauge-remplie"></span></div>
-          </div>
-          <svg class="courbe" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
-            <polyline id="courbe" fill="none" stroke="currentColor" stroke-width="1.5"
-              vector-effect="non-scaling-stroke" />
-          </svg>
+        <section class="widget-evolutions" aria-labelledby="titre-evolutions">
+          <h2 class="widget-titre" id="titre-evolutions">Infos du jour</h2>
+          <ul class="liste-evolutions" id="liste-evolutions"></ul>
         </section>
       </div>
 
-      <nav class="dock" aria-label="Applications">
-        <button class="dock-btn" type="button" data-app="fichiers" aria-pressed="false">
-          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          </svg>Fichiers</button>
-        <button class="dock-btn" type="button" data-app="messages" aria-pressed="false">
-          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h16v11H9l-5 4z" />
-          </svg>Messages</button>
-        <button class="dock-btn" type="button" data-app="terminal" aria-pressed="false">
-          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7l5 5-5 5M12 17h8" />
-          </svg>Terminal</button>
-        <button class="dock-btn" type="button" data-app="reglages" aria-pressed="false">
-          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-            <circle cx="16" cy="7" r="2" />
-            <circle cx="8" cy="17" r="2" />
-          </svg>Réglages</button>
-      </nav>
+      <section class="widget-systeme" aria-label="État du système">
+        <h2 class="widget-titre">Système</h2>
+        <div class="metrique"><span>Processeur</span><span data-valeur="processeur">0 %</span>
+          <div class="jauge" role="meter" aria-label="Processeur" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-metrique="processeur"><span class="jauge-remplie"></span></div></div>
+        <div class="metrique"><span>Mémoire</span><span data-valeur="memoire">0 %</span>
+          <div class="jauge" role="meter" aria-label="Mémoire" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-metrique="memoire"><span class="jauge-remplie"></span></div></div>
+        <div class="metrique"><span>Réseau</span><span data-valeur="reseau">0 %</span>
+          <div class="jauge" role="meter" aria-label="Réseau" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-metrique="reseau"><span class="jauge-remplie"></span></div></div>
+        <svg class="courbe" viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true">
+          <polyline id="courbe" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </svg>
+      </section>
     </div>
-    <div class="faisceau" aria-hidden="true"></div>
-    <div class="socle" aria-hidden="true"></div>
-  </main>
 
-  <script>
-    (() => {
-      'use strict';
+    <nav class="dock" aria-label="Applications">
+      <button class="dock-btn" type="button" data-app="fichiers" aria-pressed="false">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Fichiers</button>
+      <button class="dock-btn" type="button" data-app="messages" aria-pressed="false">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Messages</button>
+      <button class="dock-btn" type="button" data-app="terminal" aria-pressed="false">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 17h8"/></svg>Terminal</button>
+      <button class="dock-btn" type="button" data-app="reglages" aria-pressed="false">
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Réglages</button>
+    </nav>
+  </div>
+  <div class="faisceau" aria-hidden="true"></div>
+  <div class="socle" aria-hidden="true"></div>
+</main>
 
-      /* ---------- Références et état ---------- */
-      const racine = document.documentElement;
-      const scene = document.getElementById('scene');
-      const ecran = document.getElementById('ecran');
-      const bureau = document.getElementById('bureau');
-      const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const modeIntegre = new URLSearchParams(location.search).has('integre');
+<script>
+(() => {
+  'use strict';
 
-      const reglages = { balayage: true, profondeur: true };
-      let intensite = 0.8;
+  /* ---------- Références et état ---------- */
+  const racine = document.documentElement;
+  const scene = document.getElementById('scene');
+  const ecran = document.getElementById('ecran');
+  const bureau = document.getElementById('bureau');
+  const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const modeIntegre = new URLSearchParams(location.search).has('integre');
 
-      /* ---------- Contenu des applications (texte statique, à remplacer par tes vraies données) ---------- */
-      const icX = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true" style="width:1rem;height:1rem"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      const applications = {
-        fichiers: {
-          titre: 'Fichiers', html:
-            `<ul class="liste"><li><span>Projet-3D.glb</span><span>12,4 Mo</span></li><li><span>Maquette.fig</span><span>3,1 Mo</span></li>
+  const reglages = { balayage: true, profondeur: true };
+  let intensite = 0.8;
+
+  /* ---------- Contenu des applications (texte statique, à remplacer par tes vraies données) ---------- */
+  const icX = '<svg class="icone icone-petite" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const applications = {
+    fichiers: { titre: 'Fichiers', html:
+      `<ul class="liste"><li><span>Projet-3D.glb</span><span>12,4 Mo</span></li><li><span>Maquette.fig</span><span>3,1 Mo</span></li>
        <li><span>Notes.md</span><span>4 Ko</span></li><li><span>Rendu.mp4</span><span>86 Mo</span></li></ul>` },
-        messages: {
-          titre: 'Messages', html:
-            `<p class="bulle">Le rendu est prêt, tu peux le relire ?</p><p class="bulle bulle-envoyee">Je regarde ça tout de suite.</p>
+    messages: { titre: 'Messages', html:
+      `<p class="bulle">Le rendu est prêt, tu peux le relire ?</p><p class="bulle bulle-envoyee">Je regarde ça tout de suite.</p>
        <p class="bulle">Parfait, merci !</p>` },
-        terminal: {
-          titre: 'Terminal', html:
-            `<pre class="terminal">halo:~$ statut\nProjecteur ........ actif\nSynchronisation ... terminée\nhalo:~$ _</pre>`
-        },
-        reglages: {
-          titre: 'Réglages', html:
-            `<div class="reglage"><label for="reglage-intensite">Intensité de l'hologramme</label>
+    terminal: { titre: 'Terminal', html:
+      `<pre class="terminal">halo:~$ statut\nProjecteur ........ actif\nSynchronisation ... terminée\nhalo:~$ _</pre>` },
+    reglages: { titre: 'Réglages', html:
+      `<div class="reglage"><label for="reglage-intensite">Intensité de l'hologramme</label>
          <input id="reglage-intensite" type="range" min="30" max="100" value="80"></div>
        <button class="interrupteur" type="button" role="switch" aria-checked="true" data-reglage="balayage"><span class="piste"></span>Lignes de balayage</button>
        <button class="interrupteur" type="button" role="switch" aria-checked="true" data-reglage="profondeur"><span class="piste"></span>Effet de profondeur</button>`,
-          init(el) {
-            const curseur = el.querySelector('input[type=range]');
-            curseur.value = Math.round(intensite * 100);
-            curseur.addEventListener('input', () => { intensite = curseur.value / 100; racine.style.setProperty('--intensite', intensite); });
-            el.querySelectorAll('[role=switch]').forEach(btn => {
-              btn.setAttribute('aria-checked', reglages[btn.dataset.reglage]);
-              btn.addEventListener('click', () => {
-                const nom = btn.dataset.reglage;
-                reglages[nom] = !reglages[nom];
-                btn.setAttribute('aria-checked', reglages[nom]);
-                racine.style.setProperty('--balayage', reglages.balayage ? 1 : 0);
-                if (!reglages.profondeur) reinitialiserInclinaison();
-              });
-            });
-          }
-        }
-      };
+      init(el) {
+        const curseur = el.querySelector('input[type=range]');
+        curseur.value = Math.round(intensite * 100);
+        curseur.addEventListener('input', () => { intensite = curseur.value / 100; racine.style.setProperty('--intensite', intensite); });
+        el.querySelectorAll('[role=switch]').forEach(btn => {
+          btn.setAttribute('aria-checked', reglages[btn.dataset.reglage]);
+          btn.addEventListener('click', () => {
+            const nom = btn.dataset.reglage;
+            reglages[nom] = !reglages[nom];
+            btn.setAttribute('aria-checked', reglages[nom]);
+            racine.style.setProperty('--balayage', reglages.balayage ? 1 : 0);
+            if (!reglages.profondeur) reinitialiserInclinaison();
+          });
+        });
+      } }
+  };
 
-      /* ---------- Gestion des fenêtres ---------- */
-      const fenetresOuvertes = new Map(); // nom -> élément
-      let zIndexCourant = 10;
+  /* ---------- Gestion des fenêtres ---------- */
+  const fenetresOuvertes = new Map(); // nom -> élément
+  let zIndexCourant = 10;
 
-      const boutonDock = nom => document.querySelector(`.dock-btn[data-app="${nom}"]`);
-      const amenerAvant = el => { el.style.zIndex = ++zIndexCourant; };
+  const boutonDock = nom => document.querySelector(`.dock-btn[data-app="${nom}"]`);
+  const amenerAvant = el => { el.style.zIndex = ++zIndexCourant; };
 
-      function ouvrir(nom) {
-        const app = applications[nom];
-        if (!app) return;
-        if (fenetresOuvertes.has(nom)) { const el = fenetresOuvertes.get(nom); amenerAvant(el); el.focus(); return; }
+  function ouvrir(nom) {
+    const app = applications[nom];
+    if (!app) return;
+    if (fenetresOuvertes.has(nom)) { const el = fenetresOuvertes.get(nom); amenerAvant(el); el.focus(); return; }
 
-        const decalage = fenetresOuvertes.size * 2;
-        const el = document.createElement('section');
-        el.className = 'fenetre-app';
-        el.tabIndex = -1;
-        el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-labelledby', `titre-${nom}`);
-        el.style.left = `calc(50% - min(11.5rem, 46%) + ${decalage}rem)`;
-        el.style.top = `${1 + decalage / 2}rem`;
-        el.innerHTML =
-          `<header class="fenetre-app-barre"><h2 class="fenetre-app-titre" id="titre-${nom}">${app.titre}</h2>
+    const decalage = fenetresOuvertes.size * 2;
+    const el = document.createElement('section');
+    el.className = 'fenetre-app';
+    el.tabIndex = -1;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-labelledby', `titre-${nom}`);
+    el.style.left = `calc(50% - min(11.5rem, 46%) + ${decalage}rem)`;
+    el.style.top = `${1 + decalage / 2}rem`;
+    el.innerHTML =
+      `<header class="fenetre-app-barre"><h2 class="fenetre-app-titre" id="titre-${nom}">${app.titre}</h2>
        <button class="btn-fermer" type="button" aria-label="Fermer ${app.titre}">${icX}</button></header>
        <div class="fenetre-app-corps">${app.html}</div>`;
-        bureau.appendChild(el);
-        amenerAvant(el);
-        fenetresOuvertes.set(nom, el);
-        boutonDock(nom).setAttribute('aria-pressed', 'true');
-        if (app.init) app.init(el);
+    bureau.appendChild(el);
+    amenerAvant(el);
+    fenetresOuvertes.set(nom, el);
+    boutonDock(nom).setAttribute('aria-pressed', 'true');
+    if (app.init) app.init(el);
 
-        el.querySelector('.btn-fermer').addEventListener('click', () => fermer(nom));
-        el.addEventListener('pointerdown', () => amenerAvant(el));
-        el.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(nom); });
-        rendreDeplacable(el, el.querySelector('.fenetre-app-barre'));
-        el.focus();
-      }
+    el.querySelector('.btn-fermer').addEventListener('click', () => fermer(nom));
+    el.addEventListener('pointerdown', () => amenerAvant(el));
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') fermer(nom); });
+    rendreDeplacable(el, el.querySelector('.fenetre-app-barre'));
+    el.focus();
+  }
 
-      function fermer(nom) {
-        const el = fenetresOuvertes.get(nom);
-        if (!el) return;
-        el.remove();
-        fenetresOuvertes.delete(nom);
-        const bouton = boutonDock(nom);
-        bouton.setAttribute('aria-pressed', 'false');
-        if (!modeIntegre) bouton.focus();
-      }
+  function fermer(nom) {
+    const el = fenetresOuvertes.get(nom);
+    if (!el) return;
+    el.remove();
+    fenetresOuvertes.delete(nom);
+    const bouton = boutonDock(nom);
+    bouton.setAttribute('aria-pressed', 'false');
+    if (!modeIntegre) bouton.focus();
+  }
 
-      /* Déplacement à la souris / au doigt (pointer events), limité à la zone du bureau */
-      function rendreDeplacable(el, poignee) {
-        poignee.addEventListener('pointerdown', e => {
-          if (e.target.closest('button')) return;
-          const departX = e.clientX - el.offsetLeft, departY = e.clientY - el.offsetTop;
-          poignee.setPointerCapture(e.pointerId);
-          const deplacer = ev => {
-            const x = Math.min(Math.max(0, ev.clientX - departX), bureau.clientWidth - el.offsetWidth);
-            const y = Math.min(Math.max(0, ev.clientY - departY), bureau.clientHeight - el.offsetHeight);
-            el.style.left = `${x}px`; el.style.top = `${y}px`;
-          };
-          const arreter = () => { poignee.removeEventListener('pointermove', deplacer); poignee.removeEventListener('pointerup', arreter); };
-          poignee.addEventListener('pointermove', deplacer);
-          poignee.addEventListener('pointerup', arreter);
-        });
-      }
+  /* Déplacement à la souris / au doigt (pointer events), limité à la zone du bureau */
+  function rendreDeplacable(el, poignee) {
+    poignee.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const departX = e.clientX - el.offsetLeft, departY = e.clientY - el.offsetTop;
+      poignee.setPointerCapture(e.pointerId);
+      const deplacer = ev => {
+        const x = Math.min(Math.max(0, ev.clientX - departX), bureau.clientWidth - el.offsetWidth);
+        const y = Math.min(Math.max(0, ev.clientY - departY), bureau.clientHeight - el.offsetHeight);
+        el.style.left = `${x}px`; el.style.top = `${y}px`;
+      };
+      const arreter = () => { poignee.removeEventListener('pointermove', deplacer); poignee.removeEventListener('pointerup', arreter); };
+      poignee.addEventListener('pointermove', deplacer);
+      poignee.addEventListener('pointerup', arreter);
+    });
+  }
 
-      document.querySelectorAll('.dock-btn').forEach(btn =>
-        btn.addEventListener('click', () => fenetresOuvertes.has(btn.dataset.app) ? fermer(btn.dataset.app) : ouvrir(btn.dataset.app)));
+  document.querySelectorAll('.dock-btn').forEach(btn =>
+    btn.addEventListener('click', () => fenetresOuvertes.has(btn.dataset.app) ? fermer(btn.dataset.app) : ouvrir(btn.dataset.app)));
 
-      /* ---------- Effet de profondeur : l'écran s'incline vers le pointeur ---------- */
-      function reinitialiserInclinaison() { ecran.style.removeProperty('--rx'); ecran.style.removeProperty('--ry'); }
-      scene.addEventListener('pointermove', e => {
-        if (!reglages.profondeur || mouvementReduit) return;
-        const r = scene.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        ecran.style.setProperty('--ry', `${x * 10}deg`);
-        ecran.style.setProperty('--rx', `${4 - y * 8}deg`);
-      });
-      scene.addEventListener('pointerleave', reinitialiserInclinaison);
+  /* ---------- Effet de profondeur : l'écran s'incline vers le pointeur ---------- */
+  function reinitialiserInclinaison() { ecran.style.removeProperty('--rx'); ecran.style.removeProperty('--ry'); }
+  scene.addEventListener('pointermove', e => {
+    if (!reglages.profondeur || mouvementReduit) return;
+    const r = scene.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    ecran.style.setProperty('--ry', `${x * 10}deg`);
+    ecran.style.setProperty('--rx', `${4 - y * 8}deg`);
+  });
+  scene.addEventListener('pointerleave', reinitialiserInclinaison);
 
-      /* ---------- Évolutions à venir : modifie simplement ce tableau ---------- */
-      const evolutions = [
-        { titre: 'Minecraft Réalité Augmentée', annee: 2046 },
-        { titre: '1er homme sur Mars', auteur: 'La NASA', annee: 2046 },
-        { titre: 'Star Wars : L’IA contre-attaque', auteur: 'Matthias Maréchal', annee: 2046 }
-      ];
-      const listeEvolutions = document.getElementById('liste-evolutions');
-      for (const evolution of evolutions) {
-        const ligne = document.createElement('li');
-        ligne.className = 'evolution';
+  /* ---------- Évolutions à venir : modifie simplement ce tableau ---------- */
+  const evolutions = [
+    { titre: 'Minecraft Réalité Augmentée', annee: 2046 },
+    { titre: '1er homme sur Mars', auteur: 'La NASA', annee: 2046 },
+    { titre: 'Star Wars : L’IA contre-attaque', auteur: 'Matthias Maréchal', annee: 2046 }
+  ];
+  const listeEvolutions = document.getElementById('liste-evolutions');
+  for (const evolution of evolutions) {
+    const ligne = document.createElement('li');
+    ligne.className = 'evolution';
 
-        const titre = document.createElement('p');
-        titre.className = 'evolution-titre';
-        titre.textContent = evolution.titre; // textContent : jamais d'HTML injecté
-        ligne.append(titre);
+    const titre = document.createElement('p');
+    titre.className = 'evolution-titre';
+    titre.textContent = evolution.titre; // textContent : jamais d'HTML injecté
+    ligne.append(titre);
 
-        if (evolution.auteur) {
-          const auteur = document.createElement('p');
-          auteur.className = 'evolution-auteur';
-          auteur.textContent = `par ${evolution.auteur}`;
-          ligne.append(auteur);
-        }
+    if (evolution.auteur) {
+      const auteur = document.createElement('p');
+      auteur.className = 'evolution-auteur';
+      auteur.textContent = `par ${evolution.auteur}`;
+      ligne.append(auteur);
+    }
 
-        const annee = document.createElement('time');
-        annee.className = 'evolution-annee';
-        annee.dateTime = String(evolution.annee);
-        annee.textContent = evolution.annee;
-        ligne.append(annee);
+    const annee = document.createElement('time');
+    annee.className = 'evolution-annee';
+    annee.dateTime = String(evolution.annee);
+    annee.textContent = evolution.annee;
+    ligne.append(annee);
 
-        listeEvolutions.append(ligne);
-      }
+    listeEvolutions.append(ligne);
+  }
 
-      /* ---------- Horloge ---------- */
-      const horloge = document.getElementById('horloge');
-      const dateEl = document.getElementById('date');
-      function majHorloge() {
-        const d = new Date();
-        horloge.dateTime = d.toISOString();
-        horloge.textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        dateEl.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-      }
-      majHorloge(); setInterval(majHorloge, 10000);
+  /* ---------- Horloge ---------- */
+  const horloge = document.getElementById('horloge');
+  const dateEl = document.getElementById('date');
+  function majHorloge() {
+    const d = new Date();
+    horloge.dateTime = d.toISOString();
+    horloge.textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    dateEl.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  majHorloge(); setInterval(majHorloge, 10000);
 
-      /* ---------- Métriques simulées (à remplacer par tes vraies données) ---------- */
-      const metriques = { processeur: 34, memoire: 58, reseau: 21 };
-      const historique = Array.from({ length: 40 }, () => 30 + Math.random() * 30);
-      const courbe = document.getElementById('courbe');
+  /* ---------- Métriques simulées (à remplacer par tes vraies données) ---------- */
+  const metriques = { processeur: 34, memoire: 58, reseau: 21 };
+  const historique = Array.from({ length: 40 }, () => 30 + Math.random() * 30);
+  const courbe = document.getElementById('courbe');
 
-      function majMetriques() {
-        for (const cle in metriques) {
-          metriques[cle] = Math.min(95, Math.max(8, metriques[cle] + (Math.random() - 0.5) * 14));
-          const valeur = Math.round(metriques[cle]);
-          const jauge = document.querySelector(`[data-metrique="${cle}"]`);
-          jauge.setAttribute('aria-valuenow', valeur);
-          jauge.firstElementChild.style.width = `${valeur}%`;
-          document.querySelector(`[data-valeur="${cle}"]`).textContent = `${valeur} %`;
-        }
-        historique.push(metriques.processeur); historique.shift();
-        courbe.setAttribute('points', historique.map((v, i) => `${(i * 200 / 39).toFixed(1)},${(46 - v * 0.44).toFixed(1)}`).join(' '));
-      }
-      majMetriques(); setInterval(majMetriques, 1500);
+  function majMetriques() {
+    for (const cle in metriques) {
+      metriques[cle] = Math.min(95, Math.max(8, metriques[cle] + (Math.random() - 0.5) * 14));
+      const valeur = Math.round(metriques[cle]);
+      const jauge = document.querySelector(`[data-metrique="${cle}"]`);
+      jauge.setAttribute('aria-valuenow', valeur);
+      jauge.firstElementChild.style.width = `${valeur}%`;
+      document.querySelector(`[data-valeur="${cle}"]`).textContent = `${valeur} %`;
+    }
+    historique.push(metriques.processeur); historique.shift();
+    courbe.setAttribute('points', historique.map((v, i) => `${(i * 200 / 39).toFixed(1)},${(46 - v * 0.44).toFixed(1)}`).join(' '));
+  }
+  majMetriques(); setInterval(majMetriques, 1500);
 
-      /* ---------- API publique pour ta scène 3D ---------- */
-      window.EcranHolo = { ouvrir, fermer };
-      window.addEventListener('message', e => { // en production : vérifier e.origin
-        const d = e.data || {};
-        if (typeof d.app !== 'string') return;
-        if (d.type === 'ecran-holo:ouvrir') ouvrir(d.app);
-        if (d.type === 'ecran-holo:fermer') fermer(d.app);
-      });
+  /* ---------- API publique pour ta scène 3D ---------- */
+  window.EcranHolo = { ouvrir, fermer };
+  window.addEventListener('message', e => { // en production : vérifier e.origin
+    const d = e.data || {};
+    if (typeof d.app !== 'string') return;
+    if (d.type === 'ecran-holo:ouvrir') ouvrir(d.app);
+    if (d.type === 'ecran-holo:fermer') fermer(d.app);
+  });
 
-      if (modeIntegre) document.body.classList.add('mode-integre');
-    })();
-  </script>
+  if (modeIntegre) document.body.classList.add('mode-integre');
+})();
+</script>
+<script src="evolutions-popup.js"></script>
 </body>
-
 </html>
